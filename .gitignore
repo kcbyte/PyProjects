@@ -29,3 +29,6 @@ Thumbs.db      # Windows
 dist/
 build/
 *.egg-info/
+
+# Other
+*token.txt
