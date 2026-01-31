@@ -1,0 +1,23 @@
+project_name/
+├── .git/
+│   ├── ... (Git repository files)
+├── venv/
+│   ├── bin/
+│   │   ├── activate
+│   │   ├── python
+│   │   ├── ...
+│   ├── include/
+│   ├── lib/
+│   │   └── python3.x/
+│   │       └── site-packages/
+├── src/
+│   ├── __init__.py
+│   ├── module1.py
+│   ├── ...
+├── tests/
+│   ├── test_module1.py
+│   ├── ...
+├── requirements.txt
+├── .gitignore
+├── README.md
+├── ...

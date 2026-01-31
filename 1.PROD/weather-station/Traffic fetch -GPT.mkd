@@ -1,0 +1,237 @@
+Great — the **PyPortal Titano** gives us a *huge* advantage because:
+
+* It has **built-in Wi-Fi**
+* A **large 3.5" 320×480 display**
+* Can display **images or maps** using CircuitPython + bitmap transforms
+
+But we also need to work within real limits:
+
+* CircuitPython can handle REST APIs, JSON, images.
+* But it cannot run complex routing algorithms locally.
+* So: **all routing, traffic, and ETA calculation must come from a web API**, not from the device.
+
+Below is the best possible way to achieve your goal *on a PyPortal Titano*.
+
+---
+
+# 🟦 BEST ROUTING/TRAFFIC OPTION FOR CIRCUITPYTHON
+
+### ✔ **HERE Routing API (free tier)**
+
+This is realistically the *only free provider* that:
+
+* Gives **travel time**
+* Returns **alternate routes**
+* Provides **traffic-aware ETA**
+* Can return **map images for routes** (Route Map Image API)
+* Works reliably with CircuitPython HTTPS
+
+🎉 **This fits your exact goal.**
+
+---
+
+# 💡 What You Can Build on a PyPortal Titano
+
+Using HERE’s APIs, you can have your PyPortal:
+
+### **1. Fetch traffic-aware ETA**
+
+You can request:
+
+* Fastest route
+* Shortest route
+* Routes avoiding traffic
+* “Alternate routes” (up to 3)
+
+### **2. Display ETA + traffic delay info**
+
+For example:
+
+* Main route: 18 min (traffic adds 4 min)
+* Alternate route 1: 21 min
+* Alternate route 2: 23 min
+
+### **3. Display a static map with the route drawn**
+
+HERE has a simple endpoint that returns a PNG:
+
+* Centered on the route
+* Line drawn on map
+* Traffic colors optional
+* Perfect for CircuitPython image display
+
+Example:
+
+```
+https://image.maps.api.here.com/mia/1.6/route
+```
+
+You can fetch that image and show it using `displayio.Bitmap`.
+
+---
+
+# 🟢 What a Real CircuitPython Solution Looks Like
+
+## ✔ Part A — Request a route / alternate routes
+
+You can hit this URL (example):
+
+```
+https://router.hereapi.com/v8/routes?
+transportMode=car&
+origin=37.7749,-122.4194&
+destination=37.3382,-121.8863&
+alternatives=3&
+return=summary,travelSummary,typicalDuration,traffic
+&apiKey=YOUR_KEY
+```
+
+This returns:
+
+* distance
+* travel time
+* traffic delay
+* alternate routes
+
+CircuitPython can parse this JSON easily.
+
+---
+
+## ✔ Part B — Request a static route map image
+
+You can then fetch:
+
+```
+https://image.maps.api.here.com/mia/1.6/route
+?apiKey=YOUR_KEY
+&r0=37.7749,-122.4194,37.3382,-121.8863
+&w=480
+&h=320
+&lc=#0000FF
+```
+
+This returns a PNG showing the route, sized for your PyPortal.
+
+---
+
+## ✔ Part C — Display to PyPortal
+
+CircuitPython code would:
+
+1. Connect to Wi-Fi
+2. Fetch route JSON
+3. Parse ETA values
+4. Fetch PNG map
+5. Display ETA and PNG on screen
+
+Visually you can show:
+
+```
+MAIN ROUTE: 34 min (6 min traffic delay)
+ALT 1: 38 min (no delay)
+ALT 2: 41 min (3 min delay)
+```
+
+And under that, the map image.
+
+---
+
+# 🧪 Example CircuitPython Code (simplified)
+
+### ⚠ You MUST install:
+
+* `adafruit_requests`
+* `adafruit_bitmap_font`
+* `displayio` (built-in)
+* `adafruit_imageload`
+
+---
+
+### **Fetch ETA + route**
+
+```python
+import wifi
+import socketpool
+import adafruit_requests
+import ssl
+import displayio
+from adafruit_imageload import load
+
+ssid = "YOUR_WIFI"
+password = "YOUR_PASS"
+API_KEY = "YOUR_HERE_API_KEY"
+
+origin = "37.7749,-122.4194"
+destination = "37.3382,-121.8863"
+
+route_url = (
+    "https://router.hereapi.com/v8/routes?"
+    f"transportMode=car&origin={origin}&destination={destination}"
+    "&alternatives=3&return=summary,travelSummary,traffic"
+    f"&apiKey={API_KEY}"
+)
+
+wifi.radio.connect(ssid, password)
+pool = socketpool.SocketPool(wifi.radio)
+session = adafruit_requests.Session(pool, ssl.create_default_context())
+
+# ---- GET ROUTE DATA ------------------------------------
+response = session.get(route_url)
+route_data = response.json()
+
+routes = route_data["routes"][0]["sections"]
+
+for idx, section in enumerate(routes):
+    summary = section["summary"]
+    duration = summary["duration"] // 60
+    traffic = summary.get("typicalDuration", duration) // 60
+    print(f"Route {idx}: {duration} min (traffic adds {traffic-duration} min)")
+```
+
+---
+
+### **Fetch map image & show on PyPortal**
+
+```python
+map_url = (
+    "https://image.maps.api.here.com/mia/1.6/route"
+    f"?apiKey={API_KEY}&w=480&h=320"
+    f"&r0={origin},{destination}"
+)
+
+image_bytes = session.get(map_url).content
+
+with open("/route.png", "wb") as fp:
+    fp.write(image_bytes)
+
+# Now display the PNG
+bitmap, palette = load("/route.png")
+tile_grid = displayio.TileGrid(bitmap, pixel_shader=palette)
+
+group = displayio.Group()
+group.append(tile_grid)
+board.DISPLAY.show(group)
+```
+
+---
+
+# ⭐ What I Can Build For You Next
+
+I can provide **full working code** for a PyPortal Titano app that:
+
+* Connects to Wi-Fi
+* Fetches live routing data
+* Shows ETA for all routes
+* Downloads map image
+* Displays everything nicely formatted
+* Updates every X minutes
+
+Just tell me:
+
+1. **Your city / general area**
+2. **Start location (lat,lon or address)**
+3. **Destination (lat,lon or address)**
+4. **How often you want it to refresh**
+5. Do you want **touch buttons**? (e.g., “Refresh”, “Next Route”)
+
+I’ll generate the full polished project.
