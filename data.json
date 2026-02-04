@@ -1,0 +1,125 @@
+{
+  "projects": [
+    {
+      "id": "0756565b-d110-4ae1-89d6-04f0d3ab3581",
+      "name": "Lib automation",
+      "total_points": 20,
+      "points_unit": "h",
+      "timeframe_days": 30,
+      "progress_points": 21,
+      "history": [
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        },
+        {
+          "date": "2026-02-03",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "id": "43db7445-b85b-4903-847e-4edbe79ed48c",
+      "name": null,
+      "total_points": null,
+      "points_unit": "2",
+      "timeframe_days": null,
+      "progress_points": 0,
+      "history": []
+    },
+    {
+      "id": "fdaa1515-646f-452c-853e-5525b4f99804",
+      "name": "",
+      "total_points": null,
+      "points_unit": "",
+      "timeframe_days": null,
+      "progress_points": 0,
+      "history": []
+    },
+    {
+      "id": "e8a4d1a4-e837-493a-a636-d5471e5924a7",
+      "name": "",
+      "total_points": null,
+      "points_unit": "",
+      "timeframe_days": null,
+      "progress_points": 0,
+      "history": []
+    }
+  ]
+}
