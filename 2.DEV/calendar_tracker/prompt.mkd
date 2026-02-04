@@ -1,0 +1,347 @@
+help me set up a nice python webview app that works as a simple visual project completion tracker. The app should start as a basic calendar view. There should be an option on this screen to add items, such as a project or task that the user is tracking (more description later) or to add a point to an existing project/task.
+
+When the project is created it should have a name, a timeframe (ie 3 weeks/ 2 months), and a per point count/ percentage the user can assign. So if it's an easy task they can assign say 50% per point or needs 2 points for something that would only take maybe 2 hours, or 5%  or needs 20 points for something that might take 20 days. The user should be able to assign a unit to the point ie (days/hours). This should be a slider visual to move the number along integer steps. So you don't get 17.3% or something.  
+
+The tracker should keep a visual meter to show how far along the task is (ie total point assigned value). Something visual like a battery charge, or blocks falling into place. When granting a point to a project, the user should be able to assign a half a point. There should be a moving element to the tracker similar to a calendar, where each interval change you no longer see the previous day, but should ideally be able to be scrolled back. The project completion look should remain the same when scrolling back (ie the battery does not loose charge).  
+
+I've attached an excel diagram to show how 6 projects might look on a workweek 3 month view by each day. The user is on january 26th and has added a point to task 3. They have scrolled back one day to see the project entry from the 25th. Please generate the code for this project. Please feel free to ask any clarifying questions. 
+
+![Alt text](templates/Screenshot%20app%20diagram.jpg)
+
+This is a solid concept, and your Excel mockup helps a lot. I’ll give you a **working, minimal but extensible Python webview app** that establishes the architecture and core mechanics, without over-engineering. You’ll be able to grow it naturally.
+
+I’ll also flag **a few focused clarifying questions at the end**, but I won’t block progress on them.
+
+---
+
+## Tech Stack (simple, stable, Python-first)
+
+* **Python backend**: Flask (logic + persistence)
+* **UI**: HTML/CSS + vanilla JS (no framework yet)
+* **Desktop wrapper**: `pywebview`
+* **Storage**: JSON file (easy to swap to SQLite later)
+
+This gives you:
+
+* Fast iteration
+* Full control over visuals
+* Cross-platform desktop app
+
+---
+
+## Core Concepts (mapped to your requirements)
+
+### Project / Task
+
+```json
+{
+  "id": "uuid",
+  "name": "Task 3",
+  "total_points": 20,
+  "points_unit": "days",
+  "points_per_completion": 1,
+  "created_at": "2026-01-20",
+  "timeframe_days": 21,
+  "progress_points": 5.5,
+  "history": [
+    { "date": "2026-01-25", "points": 1 },
+    { "date": "2026-01-26", "points": 0.5 }
+  ]
+}
+```
+
+* Points can be **integer or half**
+* Completion % = `progress_points / total_points`
+* History is date-based, so scrolling back does NOT change completion
+
+---
+
+## Folder Structure
+
+```
+project_tracker/
+│
+├─ app.py
+├─ data.json
+├─ requirements.txt
+│
+├─ static/
+│   ├─ style.css
+│   └─ app.js
+│
+└─ templates/
+    └─ index.html
+```
+
+---
+
+## requirements.txt
+
+```txt
+flask
+pywebview
+```
+
+Install:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## app.py (backend + webview)
+
+```python
+import json
+import uuid
+from datetime import date
+from flask import Flask, render_template, request, jsonify
+import webview
+
+DATA_FILE = "data.json"
+
+app = Flask(__name__)
+
+def load_data():
+    try:
+        with open(DATA_FILE, "r") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"projects": []}
+
+def save_data(data):
+    with open(DATA_FILE, "w") as f:
+        json.dump(data, f, indent=2)
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+@app.route("/api/projects", methods=["GET"])
+def get_projects():
+    return jsonify(load_data())
+
+@app.route("/api/projects", methods=["POST"])
+def create_project():
+    data = load_data()
+    payload = request.json
+
+    project = {
+        "id": str(uuid.uuid4()),
+        "name": payload["name"],
+        "total_points": payload["total_points"],
+        "points_unit": payload["unit"],
+        "timeframe_days": payload["timeframe_days"],
+        "progress_points": 0,
+        "history": []
+    }
+
+    data["projects"].append(project)
+    save_data(data)
+    return jsonify(project)
+
+@app.route("/api/projects/<pid>/add_point", methods=["POST"])
+def add_point(pid):
+    data = load_data()
+    payload = request.json
+    today = payload.get("date", str(date.today()))
+
+    for p in data["projects"]:
+        if p["id"] == pid:
+            p["progress_points"] += payload["points"]
+            p["history"].append({
+                "date": today,
+                "points": payload["points"]
+            })
+            break
+
+    save_data(data)
+    return jsonify({"status": "ok"})
+
+def start():
+    webview.create_window(
+        "Project Completion Tracker",
+        app,
+        width=1200,
+        height=800
+    )
+    webview.start()
+
+if __name__ == "__main__":
+    start()
+```
+
+---
+
+## templates/index.html
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tracker</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="top-bar">
+    <button onclick="openNewProject()">New Project</button>
+</div>
+
+<div id="calendar"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
+```
+
+---
+
+## static/style.css (clean, visual-first)
+
+```css
+body {
+    font-family: sans-serif;
+    background: #f5f5f5;
+}
+
+#calendar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+}
+
+.project-row {
+    display: flex;
+    align-items: center;
+    background: white;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+.project-name {
+    width: 160px;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 20px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4caf50, #81c784);
+}
+```
+
+---
+
+## static/app.js (calendar + progress logic)
+
+```javascript
+async function loadProjects() {
+    const res = await fetch("/api/projects");
+    const data = await res.json();
+    renderProjects(data.projects);
+}
+
+function renderProjects(projects) {
+    const cal = document.getElementById("calendar");
+    cal.innerHTML = "";
+
+    projects.forEach(p => {
+        const percent = Math.min(
+            (p.progress_points / p.total_points) * 100,
+            100
+        );
+
+        const row = document.createElement("div");
+        row.className = "project-row";
+
+        row.innerHTML = `
+            <div class="project-name">${p.name}</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width:${percent}%"></div>
+            </div>
+            <button onclick="addPoint('${p.id}', 1)">+1</button>
+            <button onclick="addPoint('${p.id}', 0.5)">+0.5</button>
+        `;
+
+        cal.appendChild(row);
+    });
+}
+
+async function addPoint(id, points) {
+    await fetch(`/api/projects/${id}/add_point`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ points })
+    });
+    loadProjects();
+}
+
+function openNewProject() {
+    const name = prompt("Project name?");
+    const total = parseInt(prompt("Total points?"));
+    const unit = prompt("Unit (days/hours)?");
+    const timeframe = parseInt(prompt("Timeframe (days)?"));
+
+    fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            name,
+            total_points: total,
+            unit,
+            timeframe_days: timeframe
+        })
+    }).then(loadProjects);
+}
+
+loadProjects();
+```
+
+---
+
+## What This Already Does
+
+* Desktop app
+* Calendar-style list of projects
+* Adjustable point system (including half points)
+* Visual completion meter (battery-like)
+* Progress persists across days
+* Scrollable history ready (history is already stored per date)
+
+---
+
+## What You’ll Add Next (natural extensions)
+
+1. **Horizontal calendar timeline** (days across the top like your Excel)
+2. Slider UI for point configuration
+3. Visual blocks per day (instead of buttons)
+4. Battery / block animation
+5. Scrollable date window with fixed progress state
+
+I can implement those step-by-step cleanly.
+
+---
+
+## Clarifying Questions (answer whenever)
+
+1. Do you want **projects and tasks** as separate entities, or are they interchangeable?
+2. Should points be **capped by timeframe**, or can someone finish early?
+3. Is this meant to be **personal only**, or eventually multi-user?
+4. Do you prefer the “battery” visual or discrete block filling?
+
+If you want, next I can:
+
+* Convert this to a **true calendar grid like your mockup**
+* Replace buttons with **drag/slider interactions**
+* Add **animated progress visuals**
+* Migrate storage to SQLite cleanly
+
+Tell me where you want to push it first.
